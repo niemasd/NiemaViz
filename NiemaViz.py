@@ -34,6 +34,7 @@ except ModuleNotFoundError:
 # import pandas
 try:
     from pandas import read_csv
+    from pandas.api.types import is_numeric_dtype
 except ModuleNotFoundError:
     error("Unable to import 'pandas': pip install pandas")
 
@@ -59,7 +60,7 @@ def parse_args():
     # parse user args
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('-i', '--input', required=False, type=str, default='stdin', help="Input Data File")
-    parser.add_argument('-d', '--delim', required=False, type=str, default='\t', help="Column Delimiter")
+    parser.add_argument('-d', '--delim', required=False, type=str, default=None, help="Column Delimiter")
     parser.add_argument('-hr', '--header_row', action='store_true', help="Input Data File has Header Row")
     parser.add_argument('-x', '--x_col', required=False, type=str, default=None, help="X-Axis Column")
     parser.add_argument('-y', '--y_col', required=False, type=str, default=None, help="Y-Axis Column")
@@ -86,13 +87,18 @@ def parse_args():
         args.output = Path(args.output)
         if args.output.exists():
             error(f"Output exists: {args.output}")
+    if not args.header_row:
+        if args.x_col is not None:
+            args.x_col = int(args.x_col)
+        if args.y_col is not None:
+            args.y_col = int(args.y_col)
     return args
 
 # main program logic
 def main():
     # set things up
     args = parse_args()
-    df = read_csv(args.input, header=0 if args.header_row else None, sep=args.delim)
+    df = read_csv(args.input, header=0 if args.header_row else None, sep=args.delim, engine='python')
 
     # handle single vs. multiple column input
     if len(df.columns) == 1:
@@ -111,15 +117,24 @@ def main():
 
     # 2D plot
     else:
-        raise NotImplementedError("TODO 2D") # TODO first check num-num vs. cat-num vs. num-cat, then handle types
-        if TODO: # 2D numerical
+        is_x_numeric = is_numeric_dtype(df[args.x_col])
+        is_y_numeric = is_numeric_dtype(df[args.y_col])
+        if is_x_numeric and is_y_numeric: # 2D numeric
             if args.kind is None:
                 args.kind = DEFAULT_KIND_2D_NUM
-            raise NotImplementedError("TODO 2D NUM") # TODO
+            elif args.kind not in KINDS['2D_num']:
+                error(f"Invalid 2D numeric kind ({args.kind}). Options: {', '.join(sorted(KINDS['2D_num']))}")
+            if args.kind == 'kde':
+                plot_func = displot
+            else:
+                plot_func = relplot
         else: # 2D categorical
             if args.kind is None:
-                args.kind = DEFAULT_KIND_2D_NUM
-            raise NotImplementedError("TODO 2D CAT") # TODO
+                args.kind = DEFAULT_KIND_2D_CAT
+            elif args.kind not in KINDS['2D_cat']:
+                error(f"Invalid 2D categoric kind ({args.kind}). Options: {', '.join(sorted(KINDS['2D_cat']))}")
+            plot_func = catplot
+        g = plot_func(data=df, x=args.x_col, y=args.y_col, kind=args.kind)
 
     # update aesthetics, show, and save plot (if applicable)
     g.figure.suptitle(args.title)
