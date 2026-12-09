@@ -61,9 +61,9 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('-i', '--input', required=False, type=str, default='stdin', help="Input Data File")
     parser.add_argument('-d', '--delim', required=False, type=str, default=None, help="Column Delimiter")
-    parser.add_argument('-hr', '--header_row', action='store_true', help="Input Data File has Header Row")
     parser.add_argument('-x', '--x_col', required=False, type=str, default=None, help="X-Axis Column")
     parser.add_argument('-y', '--y_col', required=False, type=str, default=None, help="Y-Axis Column")
+    parser.add_argument('-g', '--g_col', required=False, type=str, default=None, help="Group (Hue) Column")
     parser.add_argument('-k', '--kind', required=False, type=str, default=None, help=f'''Kind of Plot ({'; '.join(f"{k}: {', '.join(sorted(v))}" for k, v in sorted(KINDS.items()))})''') # TODO
     parser.add_argument('-t', '--title', required=False, type=str, default=None, help="Title")
     parser.add_argument('-xl', '--x_label', required=False, type=str, default=None, help="X-Axis Label")
@@ -87,18 +87,28 @@ def parse_args():
         args.output = Path(args.output)
         if args.output.exists():
             error(f"Output exists: {args.output}")
-    if not args.header_row:
-        if args.x_col is not None:
+    if args.x_col is not None:
+        try:
             args.x_col = int(args.x_col)
-        if args.y_col is not None:
+        except:
+            pass
+    if args.y_col is not None:
+        try:
             args.y_col = int(args.y_col)
+        except:
+            pass
+    if args.g_col is not None:
+        try:
+            args.g_col = int(args.g_col)
+        except:
+            pass
     return args
 
 # main program logic
 def main():
     # set things up
     args = parse_args()
-    df = read_csv(args.input, header=0 if args.header_row else None, sep=args.delim, engine='python')
+    df = read_csv(args.input, sep=args.delim, engine='python')
 
     # handle single vs. multiple column input
     if len(df.columns) == 1:
@@ -113,7 +123,7 @@ def main():
             args.kind = DEFAULT_KIND_1D
         elif args.kind not in KINDS['1D']:
             error(f"Invalid 1D kind ({args.kind}). Options: {', '.join(sorted(KINDS['1D']))}")
-        g = displot(data=df, x=args.x_col, kind=args.kind)
+        g = displot(data=df, x=args.x_col, hue=args.g_col, kind=args.kind)
 
     # 2D plot
     else:
@@ -134,7 +144,7 @@ def main():
             elif args.kind not in KINDS['2D_cat']:
                 error(f"Invalid 2D categoric kind ({args.kind}). Options: {', '.join(sorted(KINDS['2D_cat']))}")
             plot_func = catplot
-        g = plot_func(data=df, x=args.x_col, y=args.y_col, kind=args.kind)
+        g = plot_func(data=df, x=args.x_col, y=args.y_col, hue=args.g_col, kind=args.kind)
 
     # update aesthetics, show, and save plot (if applicable)
     g.figure.suptitle(args.title)
