@@ -1,0 +1,119 @@
+#! /usr/bin/env python3
+'''
+NiemaViz: Niema's data visualization tool
+'''
+
+# standard imports
+from gzip import open as gopen
+from pathlib import Path
+from sys import stderr, stdin
+import argparse
+
+# constants
+DEFAULT_KIND_1D = 'kde'
+DEFAULT_KIND_2D_CAT = 'violin'
+DEFAULT_KIND_2D_NUM = 'scatter'
+KINDS = {
+    '1D': {'ecdf', 'hist', 'kde'},
+    '2D_num': {'kde', 'line', 'scatter'},
+    '2D_cat': {'box', 'boxen', 'strip', 'swarm', 'violin'}
+}
+
+# print error message and exit
+def error(s, prefix='[ERROR] ', end='\n', file=stderr, exitcode=1):
+    print(f'{prefix}{s}', end=end, file=file); exit(exitcode)
+
+# import matplotlib
+try:
+    import matplotlib.pyplot as plt
+except ModuleNotFoundError:
+    error("Unable to import 'matplotlib': pip install matplotlib")
+
+# import pandas
+try:
+    from pandas import read_csv
+except ModuleNotFoundError:
+    error("Unable to import 'pandas': pip install pandas")
+
+# import seaborn
+try:
+    from seaborn import catplot, displot, relplot
+except ModuleNotFoundError:
+    error("Unable to import 'seaborn': pip install seaborn")
+
+# open a file
+def open_file(path, mode='rt'):
+    if not isinstance(path, Path):
+        path = Path(path)
+    if not path.is_file():
+        error(f"File not found: {path}")
+    if path.suffix.lower() == '.gz':
+        return gopen(path, mode=mode)
+    else:
+        return open(path, mode=mode)
+
+# parse user args
+def parse_args():
+    # parse user args
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('-i', '--input', required=False, type=str, default='stdin', help="Input Data File")
+    parser.add_argument('-d', '--delim', required=False, type=str, default='\t', help="Column Delimiter")
+    parser.add_argument('-hr', '--header_row', action='store_true', help="Input Data File has Header Row")
+    parser.add_argument('-x', '--x_col', required=False, type=str, default=None, help="X-Axis Column")
+    parser.add_argument('-y', '--y_col', required=False, type=str, default=None, help="Y-Axis Column")
+    parser.add_argument('-k', '--kind', required=False, type=str, default=None, help="Kind of Plot (TODO TYPES)") # TODO
+    parser.add_argument('-o', '--output', required=False, type=str, default=None, help="Output Plot File")
+    args = parser.parse_args()
+
+    # check user args before returning
+    if args.input == 'stdin':
+        args.input = stdin
+    else:
+        args.input = open_file(args.input, mode='rt')
+    if args.output is not None:
+        args.output = Path(args.output)
+        if args.output.exists():
+            error(f"Output exists: {args.output}")
+    return args
+
+# main program logic
+def main():
+    # set things up
+    args = parse_args()
+    df = read_csv(args.input, header=0 if args.header_row else None, sep=args.delim)
+
+    # handle single vs. multiple column input
+    if len(df.columns) == 1:
+        args.x_col = df.columns[0]
+        args.y_col = None
+    elif args.x_col is None:
+        error("Multiple columns in input data, so must specify x-axis column (-x/--x_col)")
+
+    # 1D plot
+    if args.y_col is None:
+        if args.kind is None:
+            args.kind = DEFAULT_KIND_1D
+        elif args.kind not in KINDS['1D']:
+            error(f"Invalid 1D kind ({args.kind}). Options: {', '.join(sorted(KINDS['1D']))}")
+        g = displot(data=df, x=args.x_col, kind=args.kind)
+
+    # 2D plot
+    else:
+        raise NotImplementedError("TODO 2D") # TODO first check num-num vs. cat-num vs. num-cat, then handle types
+        if TODO: # 2D numerical
+            if args.kind is None:
+                args.kind = DEFAULT_KIND_2D_NUM
+            raise NotImplementedError("TODO 2D NUM") # TODO
+        else: # 2D categorical
+            if args.kind is None:
+                args.kind = DEFAULT_KIND_2D_NUM
+            raise NotImplementedError("TODO 2D CAT") # TODO
+
+    # show and save plot (if applicable)
+    plt.show()
+    if args.output is not None:
+        g.savefig(args.output, bbox_inches='tight')
+
+# run tool
+if __name__ == '__main__':
+    main()
