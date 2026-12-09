@@ -61,7 +61,7 @@ def parse_args():
     parser.add_argument('-hr', '--header_row', action='store_true', help="Input Data File has Header Row")
     parser.add_argument('-x', '--x_col', required=False, type=str, default=None, help="X-Axis Column")
     parser.add_argument('-y', '--y_col', required=False, type=str, default=None, help="Y-Axis Column")
-    parser.add_argument('-k', '--kind', required=False, type=str, default=None, help="Kind of Plot (TODO TYPES)") # TODO
+    parser.add_argument('-k', '--kind', required=False, type=str, default=None, help=f'''Kind of Plot ({'; '.join(f"{k}: {', '.join(sorted(v))}" for k, v in sorted(KINDS.items()))})''') # TODO
     parser.add_argument('-o', '--output', required=False, type=str, default=None, help="Output Plot File")
     args = parser.parse_args()
 
