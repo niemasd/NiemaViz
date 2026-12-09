@@ -3,13 +3,15 @@
 NiemaViz: Niema's data visualization tool
 '''
 
+
 # standard imports
 from gzip import open as gopen
 from pathlib import Path
-from sys import stderr, stdin
+from sys import argv, stderr, stdin
 import argparse
 
 # constants
+VERSION = '1.0.0'
 DEFAULT_KIND_1D = 'kde'
 DEFAULT_KIND_2D_CAT = 'violin'
 DEFAULT_KIND_2D_NUM = 'scatter'
@@ -70,9 +72,12 @@ def parse_args():
     parser.add_argument('-ym', '--y_min', required=False, type=float, default=None, help="Y-Axis Minimum")
     parser.add_argument('-yM', '--y_max', required=False, type=float, default=None, help="Y-Axis Maximum")
     parser.add_argument('-o', '--output', required=False, type=str, default=None, help="Output Plot File")
+    parser.add_argument('-v', '--version', action='store_true', help="Print Version and Exit")
     args = parser.parse_args()
 
     # check user args before returning
+    if args.version:
+        error(f"NiemaViz v{VERSION}", prefix='', exitcode=0)
     if args.input == 'stdin':
         args.input = stdin
     else:
