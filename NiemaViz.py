@@ -62,6 +62,13 @@ def parse_args():
     parser.add_argument('-x', '--x_col', required=False, type=str, default=None, help="X-Axis Column")
     parser.add_argument('-y', '--y_col', required=False, type=str, default=None, help="Y-Axis Column")
     parser.add_argument('-k', '--kind', required=False, type=str, default=None, help=f'''Kind of Plot ({'; '.join(f"{k}: {', '.join(sorted(v))}" for k, v in sorted(KINDS.items()))})''') # TODO
+    parser.add_argument('-t', '--title', required=False, type=str, default=None, help="Title")
+    parser.add_argument('-xl', '--x_label', required=False, type=str, default=None, help="X-Axis Label")
+    parser.add_argument('-yl', '--y_label', required=False, type=str, default=None, help="Y-Axis Label")
+    parser.add_argument('-xm', '--x_min', required=False, type=float, default=None, help="X-Axis Minimum")
+    parser.add_argument('-xM', '--x_max', required=False, type=float, default=None, help="X-Axis Maximum")
+    parser.add_argument('-ym', '--y_min', required=False, type=float, default=None, help="Y-Axis Minimum")
+    parser.add_argument('-yM', '--y_max', required=False, type=float, default=None, help="Y-Axis Maximum")
     parser.add_argument('-o', '--output', required=False, type=str, default=None, help="Output Plot File")
     args = parser.parse_args()
 
@@ -109,7 +116,9 @@ def main():
                 args.kind = DEFAULT_KIND_2D_NUM
             raise NotImplementedError("TODO 2D CAT") # TODO
 
-    # show and save plot (if applicable)
+    # update aesthetics, show, and save plot (if applicable)
+    g.figure.suptitle(args.title)
+    g.set(xlabel=args.x_label, ylabel=args.y_label, xlim=(args.x_min, args.x_max), ylim=(args.y_min, args.y_max))
     plt.show()
     if args.output is not None:
         g.savefig(args.output, bbox_inches='tight')
